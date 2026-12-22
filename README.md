@@ -22,6 +22,7 @@ so the Projects page always reflects your latest public work.
 |------|---------|
 | `index.html` | Home — hero, headline stats, career timeline, skills |
 | `projects.html` | Live projects auto-fetched from GitHub |
+| `spark-simulator.html` | Interactive 3D Spark tuning simulator |
 | `resources.html` | Curated data-engineering resources for visitors |
 | `about.html` | Personal page — your story, values, community, certs, education |
 
@@ -65,6 +66,17 @@ No tooling required — just open `index.html` in a browser, or run:
 ```bash
 python3 -m http.server 8000
 # then visit http://localhost:8000
+```
+
+---
+
+### Spark simulator
+
+The timing model is in `assets/js/spark-model.js`. Its constants are illustrative, not cluster
+measurements. After changing it, run:
+
+```bash
+node --test tests/spark-model.test.js
 ```
 
 ---
