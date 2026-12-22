@@ -56,7 +56,8 @@
 .speeds button[aria-pressed="true"] { background: var(--surface-2); color: var(--heading); }
 .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; list-style: none; padding: 0; margin: 0; font-size: 0.86rem; color: var(--text); }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 0.45rem; vertical-align: -1px; }
-.sim-hint { font-size: 0.86rem; color: var(--text-muted); margin: 0.5rem 0 1.8rem; }
+.sim-hint { font-size: 0.86rem; color: var(--text-muted); margin: 0.5rem 0 1.4rem; }
+.sim-tune { display: grid; gap: 0.8rem; padding: 1.1rem 1.2rem; margin-bottom: 1.8rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 
 .verdict { font-size: clamp(1.15rem, 2.4vw, 1.5rem); line-height: 1.4; font-weight: 600; color: var(--heading); max-width: 46ch; margin-bottom: 1.3rem; text-wrap: balance; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
@@ -86,7 +87,7 @@
 .tip b { display: block; color: var(--heading); font-size: 0.95rem; }
 
 /* Featured card on projects.html */
-.featured { display: grid; grid-template-columns: 1.25fr 1fr; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; color: var(--text); transition: border-color 0.25s var(--ease); }
+.featured { display: grid; grid-template-columns: 1.4fr 1fr; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; color: var(--text); transition: border-color 0.25s var(--ease); }
 .featured:hover { border-color: var(--teal); color: var(--text); }
 .featured img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .featured-body { padding: 2rem; align-self: center; }
@@ -97,8 +98,13 @@
 @media (max-width: 760px) {
   .race { grid-template-columns: 1fr; gap: 0.7rem; }
   .lane canvas { height: 270px; }
-  .fixes { grid-template-columns: 1fr; gap: 0.5rem; }
-  .fix { padding: 0.55rem 0.8rem; }
+  .fixes { gap: 0.5rem; }
+  .fix { flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.6rem; }
+  .fix b { font-size: 0.86rem; }
+  .fix small { display: none; }
+  .sim-head { padding-top: 1.6rem; }
+  .sim-head p:last-child { font-size: 1rem; margin-bottom: 0.4rem; }
+  .sim-story { font-size: 0.95rem; margin: 0.9rem 0; }
   .sim-tabs { grid-template-columns: 1fr 1fr; }
   .sliders { grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; }
   .ctl span { flex-direction: column; gap: 0; }

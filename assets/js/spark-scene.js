@@ -56,10 +56,12 @@
     }
 
     /* ---- projection and solids ---- */
-    fit(R, H, x, y, w, h) {
+    /* R = radius that must stay visible at any rotation, cy = scene centre */
+    fit(R, H, x, y, w, h, cy = 0) {
       this.k = Math.min(w / (2 * R), h / (2 * R * SP + H * CP));
       this.ox = x + w / 2; this.oy = y + (h + H * CP * this.k) / 2;
       this.ca = Math.cos(this.yaw); this.sa = Math.sin(this.yaw);
+      this.ox += cy * this.sa * this.k; this.oy -= cy * this.ca * SP * this.k;
     }
     depth(x, y) { return x * this.sa + y * this.ca; }
     p(x, y, z) {
@@ -86,7 +88,7 @@
       c.forEach((q) => { g.moveTo(...this.p(x + q[0] * a, y + q[1] * b, z)); g.lineTo(...this.p(x + q[0] * a, y + q[1] * b, z + h)); });
       g.stroke(); g.globalAlpha = 1;
     }
-    floor(r) { this.poly([[-r, -r], [r, -r], [r, r], [-r, r]].map((q) => this.p(q[0], q[1], 0)), this.t.floor); }
+    floor(r, y0 = -r, y1 = r) { this.poly([[-r, y0], [r, y0], [r, y1], [-r, y1]].map((q) => this.p(q[0], q[1], 0)), this.t.floor); }
     label(text, x, y, strong) {
       const g = this.g; g.font = (strong ? '600 ' : '500 ') + (this.small ? 11 : 12.5) + 'px Inter, sans-serif';
       const w = g.measureText(text).width, px = clamp(x, w / 2 + 8, this.w - w / 2 - 8);
@@ -137,8 +139,8 @@
 
     city(top, withServers) {
       const run = this.run, t = this.t, n = run.cfg.executors, now = this.now;
-      this.fit(withServers ? 8.3 : 7.1, 6.2, 0, 4, this.w, top - 4);
-      this.floor(withServers ? 7.6 : 5.6);
+      this.fit(withServers ? 8.7 : 7.9, 4.8, 0, 4, this.w, top - 12, withServers ? -1.1 : 0);
+      withServers ? this.floor(5.6, -7.7, 5.6) : this.floor(5.6);
       const src = [];
       if (withServers) {
         for (let i = 0; i < n; i++) src.push([(i - (n - 1) / 2) * (12 / n), -6.6]);
@@ -186,26 +188,26 @@
     tanks(top) {
       const run = this.run, t = this.t, n = run.cfg.executors, now = this.now;
       const cols = n > 3 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / cols);
-      this.fit(7.2, 4.8, 0, 6, this.w, top - 6);
-      this.floor(6.6);
+      this.fit(7.4, 4.2, 0, 6, this.w, top - 14);
+      this.floor(5.2);
       const order = [];
-      for (let i = 0; i < n; i++) order.push({ i, x: (i % cols - (cols - 1) / 2) * 4.1, y: (Math.floor(i / cols) - (rows - 1) / 2) * 5.6 });
+      for (let i = 0; i < n; i++) order.push({ i, x: (i % cols - (cols - 1) / 2) * 4.4, y: (Math.floor(i / cols) - (rows - 1) / 2) * 5.2 });
       order.sort((a, b) => this.depth(a.x, a.y) - this.depth(b.x, b.y));
       let spilled = 0;
       order.forEach(({ i, x, y }) => {
-        let used = 0, disk = 0, active = false;
+        let used = 0, disk = 0, active = false, mapping = false;
         for (let s = i * 4; s < i * 4 + 4; s++) this.lanes[s].forEach((k) => {
-          if (k.start > now || k.kind === 'map') return;
+          if (k.start > now) return;
           const u = this.progress(k, now), need = k.mb * SparkModel.K.expand;
-          if (u < 1) { used += Math.min(run.perTask, need * Math.min(1, u * 2.2)); active = active || (k.spill > 0 && u > 0.2); }
+          if (u < 1) { used += Math.min(run.perTask, need * Math.min(1, u * 2.2)); mapping = mapping || k.kind === 'map'; active = active || (k.spill > 0 && u > 0.2); }
           disk += k.spill * clamp((u - 0.2) / 0.8);
         });
         spilled += disk;
         const level = clamp(used / (run.perTask * 4)), S = 2.2, TH = 4;
-        const dx = x, dy = y + 2.05, dh = 0.25 + 1.9 * Math.sqrt(disk / this.shared.maxDisk);
+        const dx = x, dy = y + 1.9, dh = 0.25 + 1.9 * Math.sqrt(disk / this.shared.maxDisk);
         const tank = () => {
           this.edges(x, y, 0, S, S, TH, 0.28);
-          if (level > 0.01) this.box(x, y, 0.05, S * 0.94, S * 0.94, (TH - 0.1) * level, active ? t.spill : t.data, 0.88);
+          if (level > 0.01) this.box(x, y, 0.05, S * 0.94, S * 0.94, (TH - 0.1) * level, active ? t.spill : mapping ? t.map : t.data, 0.88);
           this.edges(x, y, 0, S, S, TH, 0.5);
         };
         const drive = () => {
@@ -217,16 +219,15 @@
           }
         };
         if (this.depth(0, 1) > 0) { tank(); drive(); } else { drive(); tank(); }
-        if (disk > 0 && !this.small) { const q = this.p(dx, dy, 0); this.label(fmtMB(disk) + ' on disk', q[0], q[1] + 16); }
       });
       if (run.failed && now >= run.total) this.label('Out of memory', this.w / 2, top * 0.45, true);
-      else if (this.small) this.label(spilled > 0 ? fmtMB(spilled) + ' spilled to disk' : 'Nothing spilled', this.w / 2, top - 8, true);
+      else this.label(spilled > 0 ? fmtMB(spilled) + ' spilled to disk' : 'Nothing spilled', this.w / 2, top - 8, true);
     }
 
     ring(top) {
       const run = this.run, t = this.t, n = run.cfg.executors, now = this.now, g = this.g, bc = run.cfg.broadcast;
-      this.fit(7, 3.4, 0, 4, this.w, top - 20);
-      this.floor(6.2);
+      this.fit(8, 2.6, 0, 4, this.w, top - 12);
+      this.floor(5.7);
       const at = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + 0.4; return [Math.cos(a) * 4.7, Math.sin(a) * 4.7]; });
       const links = [];
       if (bc) at.forEach((b) => links.push([[0, 0], b]));

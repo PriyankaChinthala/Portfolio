@@ -103,7 +103,7 @@
   }
 
   function curve() {
-    const W = Math.max(320, $('curve-wrap').clientWidth - 34), H = 230, L = 46, R = 16, T = 34, B = 40;
+    const W = Math.max(320, $('curve-wrap').clientWidth - 34), H = 230, L = 60, R = 16, T = 34, B = 40;
     const a = runs.after, pts = sweep(a.cfg, P_MIN, P_MAX, 40), b = runs.before;
     const top = Math.max(...pts.map((p) => p.total), b.total) * 1.05;
     const x = (p) => L + Math.log(p / P_MIN) / Math.log(P_MAX / P_MIN) * (W - L - R), y = (s) => T + (1 - s / top) * (H - T - B);
@@ -117,7 +117,7 @@
     add('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + x(p.p).toFixed(1) + ' ' + y(p.total).toFixed(1)).join(''), fill: 'none', stroke: 'var(--v-data)', 'stroke-width': 2, 'stroke-linejoin': 'round' });
     const mark = (p, s, name, fill, up) => {
       add('circle', { cx: x(p), cy: y(s), r: 6, fill, stroke: 'var(--surface-solid)', 'stroke-width': 2 });
-      const px = x(p); add('text', { class: 'strong', x: px, y: y(s) + (up ? -13 : 22), 'text-anchor': px < 110 ? 'start' : px > W - 90 ? 'end' : 'middle' }, `${name}: ${fmtS(s)}`);
+      const px = x(p), end = px > W - 130; add('text', { class: 'strong', x: up ? px + (end ? -10 : 10) : px, y: y(s) + (up ? -10 : 22), 'text-anchor': end ? 'end' : up || px < 110 ? 'start' : 'middle' }, `${name}: ${fmtS(s)}`);
     };
     mark(state.basePartitions, b.total, 'Untuned', 'var(--v-map)', true);
     mark(state.partitions, a.total, 'Tuned', 'var(--v-data)', false);
@@ -198,7 +198,7 @@
     document.querySelectorAll('.sim-tabs button').forEach((b) => { const on = b.dataset.tab === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     $('sim-panel').setAttribute('aria-labelledby', 'tab-' + name);
     $('story').textContent = TABS[name].story;
-    document.querySelectorAll('[data-ctl]').forEach((c) => $(TABS[name].show.includes(c.dataset.ctl) ? 'primary' : 'secondary').append(c));
+    RANGES.forEach((id) => $(TABS[name].show.includes(id) ? 'primary' : 'secondary').append($(id).closest('.ctl')));
     each((s) => { s.yaw = SparkScene.YAW - (name === 'spill' ? 0.3 : 0.12); });
     sync(); compute();
     if (autoplay) restart(); else { now = 0; playing = false; request(); }
@@ -262,7 +262,7 @@
   let first = true;
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible && first) { first = false; if (now === 0) restart(); } // auto-play once, when first seen
+    if (e.intersectionRatio >= 0.4 && first) { first = false; if (now === 0) restart(); } // auto-play once, when first seen
     else if (visible && playing) { last = 0; request(); }
-  }, { threshold: 0.15 }).observe(document.querySelector('.race'));
+  }, { threshold: [0, 0.4] }).observe(document.querySelector('.race'));
 })();

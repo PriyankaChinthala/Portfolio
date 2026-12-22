@@ -58,25 +58,6 @@
             <label class="fix"><input type="checkbox" id="broadcast" /><span><b>Broadcast join</b><small>Copy the small table everywhere</small></span></label>
           </div>
         </fieldset>
-        <div class="sliders" id="primary">
-          <label class="ctl" data-ctl="dataGB"><span>Large table <output id="dataGB-out"></output></span>
-            <input type="range" id="dataGB" min="10" max="100" step="5" /></label>
-          <label class="ctl" data-ctl="hot"><span>Hot key share <output id="hot-out"></output></span>
-            <input type="range" id="hot" min="0" max="60" step="5" /></label>
-          <label class="ctl" data-ctl="dimMB"><span>Small table <output id="dimMB-out"></output></span>
-            <input type="range" id="dimMB" min="0" max="100" step="1" /></label>
-          <label class="ctl" data-ctl="executors"><span>Executors <output id="executors-out"></output></span>
-            <input type="range" id="executors" min="2" max="6" step="1" /></label>
-          <label class="ctl" data-ctl="basePartitions"><span>Untuned partitions <output id="basePartitions-out"></output></span>
-            <input type="range" id="basePartitions" min="0" max="100" step="1" /></label>
-          <label class="ctl" data-ctl="partitions"><span>Tuned partitions <output id="partitions-out"></output></span>
-            <input type="range" id="partitions" min="0" max="100" step="1" /></label>
-          <label class="ctl" data-ctl="baseMemGB"><span>Untuned memory <output id="baseMemGB-out"></output></span>
-            <input type="range" id="baseMemGB" min="2" max="32" step="1" /></label>
-          <label class="ctl" data-ctl="memGB"><span>Tuned memory <output id="memGB-out"></output></span>
-            <input type="range" id="memGB" min="2" max="32" step="1" /></label>
-        </div>
-        <details class="more"><summary>More settings</summary><div class="sliders" id="secondary"></div></details>
       </div>
 
       <div class="race">
@@ -99,6 +80,28 @@
       </div>
       <ul class="legend" id="legend"></ul>
       <p class="sim-hint">Drag a scene to rotate it. Hover or tap a tower or bar for details. Times come from a simplified model, not a real cluster.</p>
+
+      <div class="sim-tune">
+        <div class="sliders" id="primary">
+          <label class="ctl" data-ctl="dataGB"><span>Large table <output id="dataGB-out"></output></span>
+            <input type="range" id="dataGB" min="10" max="100" step="5" /></label>
+          <label class="ctl" data-ctl="hot"><span>Hot key share <output id="hot-out"></output></span>
+            <input type="range" id="hot" min="0" max="60" step="5" /></label>
+          <label class="ctl" data-ctl="dimMB"><span>Small table <output id="dimMB-out"></output></span>
+            <input type="range" id="dimMB" min="0" max="100" step="1" /></label>
+          <label class="ctl" data-ctl="executors"><span>Executors <output id="executors-out"></output></span>
+            <input type="range" id="executors" min="2" max="6" step="1" /></label>
+          <label class="ctl" data-ctl="basePartitions"><span>Untuned partitions <output id="basePartitions-out"></output></span>
+            <input type="range" id="basePartitions" min="0" max="100" step="1" /></label>
+          <label class="ctl" data-ctl="partitions"><span>Tuned partitions <output id="partitions-out"></output></span>
+            <input type="range" id="partitions" min="0" max="100" step="1" /></label>
+          <label class="ctl" data-ctl="baseMemGB"><span>Untuned memory <output id="baseMemGB-out"></output></span>
+            <input type="range" id="baseMemGB" min="2" max="32" step="1" /></label>
+          <label class="ctl" data-ctl="memGB"><span>Tuned memory <output id="memGB-out"></output></span>
+            <input type="range" id="memGB" min="2" max="32" step="1" /></label>
+        </div>
+        <details class="more"><summary>More settings</summary><div class="sliders" id="secondary"></div></details>
+      </div>
 
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <div class="tiles" id="tiles"></div>
@@ -129,9 +132,9 @@
     </div>
   </footer>
 
+  <script src="assets/js/main.js"></script>
   <script src="assets/js/spark-model.js"></script>
   <script src="assets/js/spark-scene.js"></script>
   <script src="assets/js/spark-sim.js"></script>
-  <script src="assets/js/main.js"></script>
 </body>
 </html>

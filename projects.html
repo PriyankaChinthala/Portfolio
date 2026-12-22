@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/spark-sim.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232C3E50'/%3E%3Ccircle cx='9' cy='16' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%231ABC9C'/%3E%3Cpath d='M11 15 21 10M11 17 21 22' stroke='%231ABC9C' stroke-width='1.5'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -31,8 +32,29 @@
 
   <header class="page-head">
     <div class="container">
+      <p class="eyebrow">Interactive</p>
+      <h1>Featured project</h1>
+    </div>
+  </header>
+
+  <section class="section" style="padding:0.5rem 0 1.5rem">
+    <div class="container">
+      <a class="featured" href="spark-simulator.html">
+        <img src="assets/img/spark-simulator.jpg" width="1600" height="718" alt="Two simulated Spark jobs side by side. In the untuned one, a single tall orange tower holds the hot key and its task runs long after the rest." />
+        <div class="featured-body">
+          <h2>Spark Performance Simulator</h2>
+          <p>See why Spark jobs slow down, and race the fix in 3D. Covers data skew, partition counts, memory spill and join strategy, with the PySpark code for every setting.</p>
+          <div class="tag-row"><span class="tag">Spark</span><span class="tag">PySpark</span><span class="tag">Performance tuning</span></div>
+          <p style="margin:1.2rem 0 0"><span class="featured-go">Open the simulator →</span></p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <header class="page-head">
+    <div class="container">
       <p class="eyebrow">Live from GitHub</p>
-      <h1>Active projects</h1>
+      <h2 style="font-size:clamp(1.6rem,3.5vw,2.2rem)">Active projects</h2>
       <p>These update automatically — pulled straight from
         <a href="https://github.com/PriyankaChinthala" target="_blank" rel="noopener">github.com/PriyankaChinthala</a>,
         sorted by most recently active<span id="repo-count-wrap"> · <span id="repo-count">…</span> repositories</span>.</p>
