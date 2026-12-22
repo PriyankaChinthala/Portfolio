@@ -29,7 +29,8 @@
     theme(t) { this.t = t; this.sprites = {}; }
 
     /* shared = values both scenes must agree on: time axis and tower scale */
-    load(run, view, shared) {
+    load(run, view, shared, blind = false) {
+      this.blind = blind;
       this.run = run; this.view = view; this.shared = shared;
       const lanes = Array.from({ length: run.slots }, () => []);
       run.tasks.forEach((t) => lanes[t.slot].push(t));
@@ -152,7 +153,7 @@
       items.sort((a, b) => a.d - b.d);
       items.forEach((it) => {
         if (it.s) { this.server(it.s[0], it.s[1], it.i, 1.35); return; }
-        const b = it.b, h = H(b.mb) * fill, col = b.hot ? t.hot : t.data;
+        const b = it.b, h = H(b.mb) * fill, col = b.hot && !this.blind ? t.hot : t.data;
         if (h < 0.02) return;
         const done = b.tasks.reduce((s, k) => s + this.progress(k, now) * k.mb, 0) / b.total;
         // waiting data is translucent; processed data fills it with solid colour
@@ -172,14 +173,14 @@
           if (pos < 0 || pos > cycles - 1) continue;
           const pick = noise(i * 7 + Math.floor(pos) * 131), bi = this.weights.findIndex((w) => w >= pick);
           const b = this.towers[bi < 0 ? 0 : bi];
-          this.comet([s[0], s[1], 1.6], [b.x, b.y, H(b.mb) * fill], pos % 1, 2.6, b.hot ? t.hot : t.data, this.small ? 5 : 7);
+          this.comet([s[0], s[1], 1.6], [b.x, b.y, H(b.mb) * fill], pos % 1, 2.6, b.hot && !this.blind ? t.hot : t.data, this.small ? 5 : 7);
         }
       }
       if (run.failed) { if (now >= run.total) this.label('Out of memory', this.w / 2, top * 0.45, true); return; }
       const big = this.towers.reduce((a, b) => (b.mb > a.mb ? b : a));
       if (fill > 0.35) {
         const q = this.p(big.x, big.y, H(big.mb) * fill);
-        this.label((big.hot ? 'Hot key: ' : 'Largest: ') + fmtMB(big.mb), q[0], q[1] - 16, true);
+        this.label((big.hot && !this.blind ? 'Hot key: ' : 'Largest: ') + fmtMB(big.mb), q[0], q[1] - 16, true);
       }
       const what = run.cfg.broadcast ? ' file splits' : ' partitions';
       this.label(run.work.length + what + (this.per > 1 ? ` (${this.per} per tower)` : ''), this.w / 2, top - 8);
@@ -269,7 +270,7 @@
           if (k.start >= this.now) return;
           const a = X(k.start), e = X(Math.min(k.end, this.now)), split = X(k.end - k.spillTime);
           const wide = X(k.end) - a > 4 ? 1 : 0;
-          g.fillStyle = k.kind === 'map' ? t.map : k.hot ? t.hot : t.data;
+          g.fillStyle = k.kind === 'map' ? t.map : k.hot && !this.blind ? t.hot : t.data;
           g.fillRect(a, y, Math.max(0.5, Math.min(e, split) - a - (k.spill ? 0 : wide)), bh);
           if (k.spill && e > split) { g.fillStyle = t.spill; g.fillRect(split, y, Math.max(0.5, e - split - wide), bh); }
         });
@@ -287,7 +288,7 @@
         const e = Math.floor((y - L.y0) / (L.lh * 4 + L.gap)), s = e * 4 + Math.floor((y - L.y0 - e * (L.lh * 4 + L.gap)) / L.lh);
         const at = (x - L.left) / L.w * this.shared.total;
         const k = (this.lanes[clamp(s, 0, this.lanes.length - 1)] || []).find((q) => q.start <= at && q.end > at && q.start < this.now);
-        return k ? { title: fmtS(k.dur), text: `${{ map: 'Map task', reduce: 'Reduce task', join: 'Scan and join task' }[k.kind]}${k.hot ? ', hot key' : ''}\nRead ${fmtMB(k.mb)}${k.spill ? '\nSpilled ' + fmtMB(k.spill) : ''}` } : null;
+        return k ? { title: fmtS(k.dur), text: `${{ map: 'Map task', reduce: 'Reduce task', join: 'Scan and join task' }[k.kind]}${k.hot && !this.blind ? ', hot key' : ''}\nRead ${fmtMB(k.mb)}${k.spill ? '\nSpilled ' + fmtMB(k.spill) : ''}` } : null;
       }
       if (this.view !== 'skew' && this.view !== 'partitions') return null;
       const H = (mb) => 0.12 + 5.6 * Math.sqrt(mb / this.shared.maxMB);
@@ -295,8 +296,15 @@
         const lo = this.p(b.x, b.y, 0), hi = this.p(b.x, b.y, H(b.mb)), r = Math.max(6, b.s * this.k * 0.6);
         return Math.abs(x - lo[0]) < r && y < lo[1] + r * SP && y > hi[1] - r * SP;
       }).sort((a, b) => this.depth(b.x, b.y) - this.depth(a.x, a.y))[0];
-      return inside ? { title: fmtMB(inside.mb), text: (inside.tasks.length > 1 ? `Largest of ${inside.tasks.length} partitions` : 'One partition') + (inside.hot ? ', holds the hot key' : '') + `\nTakes ${fmtS(inside.top.dur)}` } : null;
+      return inside ? { title: fmtMB(inside.mb), text: (inside.tasks.length > 1 ? `Largest of ${inside.tasks.length} partitions` : 'One partition') + (inside.hot && !this.blind ? ', holds the hot key' : '') + `\nTakes ${fmtS(inside.top.dur)}` } : null;
     }
   }
-  window.SparkScene = { Scene, fmtMB, fmtS, YAW };
+  /* Canvas colours for the current light or dark theme */
+  function theme() {
+    const c = getComputedStyle(document.documentElement), v = (n) => c.getPropertyValue(n).trim();
+    const light = document.documentElement.dataset.theme === 'light';
+    return { data: v('--v-data'), hot: v('--v-hot'), spill: v('--v-spill'), map: v('--v-map'), server: v('--v-server'), floor: v('--v-floor'), glow: v('--v-glow') === '1',
+      text: v('--text'), muted: v('--text-muted'), heading: light ? '#2C3E50' : '#FFFFFF', panel: light ? '#FFFFFF' : '#1B2733' };
+  }
+  window.SparkScene = { Scene, fmtMB, fmtS, YAW, theme };
 })();

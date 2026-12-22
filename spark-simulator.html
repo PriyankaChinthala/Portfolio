@@ -5,12 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Spark Performance Simulator — Priyanka Chinthala</title>
   <meta name="description" content="An interactive 3D simulator of Spark data skew, partitioning, memory spill and join strategies, racing an untuned job against a tuned one." />
+  <link rel="canonical" href="https://priyankachinthala.github.io/Portfolio/spark-simulator.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Priyanka Chinthala" />
+  <meta property="og:title" content="Spark Performance Simulator — Priyanka Chinthala" />
+  <meta property="og:description" content="An interactive 3D simulator of Spark data skew, partitioning, memory spill and join strategies, racing an untuned job against a tuned one." />
+  <meta property="og:url" content="https://priyankachinthala.github.io/Portfolio/spark-simulator.html" />
+  <meta property="og:image" content="https://priyankachinthala.github.io/Portfolio/assets/img/spark-share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Two simulated Spark jobs racing: untuned and tuned" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Spark Performance Simulator", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Priyanka Chinthala", "jobTitle": "Data Engineer", "url": "https://priyankachinthala.github.io/Portfolio/about.html", "sameAs": ["https://github.com/PriyankaChinthala"]}, "url": "https://priyankachinthala.github.io/Portfolio/spark-simulator.html"}</script>
   <meta name="color-scheme" content="dark light" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="stylesheet" href="assets/css/spark-sim.css" />
+  <link rel="stylesheet" href="assets/css/spark-guide.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232C3E50'/%3E%3Ccircle cx='9' cy='16' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%231ABC9C'/%3E%3Cpath d='M11 15 21 10M11 17 21 22' stroke='%231ABC9C' stroke-width='1.5'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -117,6 +130,10 @@
       <details class="deep"><summary>Task metrics, like the Spark UI</summary>
         <div class="table-wrap" id="metrics"></div>
       </details>
+    </div>
+    <div class="companions">
+      <a class="companion" href="spark-challenge.html"><strong>Diagnose this job</strong>Six slow jobs. Read the clues, pick the fix, and see if you were right.</a>
+      <a class="companion" href="spark-troubleshooting.html"><strong>Spark troubleshooting guide</strong>Common errors, what they mean and how to fix them.</a>
     </div>
     <div class="tip" id="tip" hidden></div>
   </main>

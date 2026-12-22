@@ -30,13 +30,7 @@
   const scenes = { before: new Scene($('canvas-before')), after: new Scene($('canvas-after')) };
   const each = (f) => ['before', 'after'].forEach((s) => f(scenes[s], s));
 
-  function readTheme() {
-    const c = getComputedStyle(document.documentElement), v = (n) => c.getPropertyValue(n).trim();
-    const light = document.documentElement.dataset.theme === 'light';
-    const t = { data: v('--v-data'), hot: v('--v-hot'), spill: v('--v-spill'), map: v('--v-map'), server: v('--v-server'), floor: v('--v-floor'), glow: v('--v-glow') === '1',
-      text: v('--text'), muted: v('--text-muted'), heading: light ? '#2C3E50' : '#FFFFFF', panel: light ? '#FFFFFF' : '#1B2733' };
-    each((s) => s.theme(t));
-  }
+  const readTheme = () => { const t = SparkScene.theme(); each((s) => s.theme(t)); };
 
   function compute() {
     const s = state, work = { dataGB: s.dataGB, hot: s.hot, dimMB: s.dimMB, executors: s.executors };

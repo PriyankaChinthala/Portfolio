@@ -37,3 +37,14 @@ test('broadcast avoids the shuffle, and fails when the table is too big', () => 
   assert.ok(!ok.failed && ok.moved < simulate(base).moved && ok.total < simulate(base).total);
   assert.ok(simulate({ ...base, dimMB: 8000, broadcast: true }).failed);
 });
+test('in every challenge case the right answer is clearly the fastest', () => {
+  for (const c of require('../assets/js/spark-cases.js')) {
+    const before = simulate(c.job).total;
+    const runs = c.options.map((o) => ({ ...o, r: simulate({ ...c.job, ...o.set }) }));
+    const right = runs.filter((o) => o.right);
+    assert.equal(right.length, 1, c.title);
+    assert.ok(!right[0].r.failed && right[0].r.total < before * 0.85, c.title);
+    for (const o of runs.filter((x) => !x.right))
+      assert.ok(o.r.failed || o.r.total > right[0].r.total * 1.1, `${c.title}: ${o.text}`);
+  }
+});

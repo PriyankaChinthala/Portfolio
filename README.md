@@ -23,7 +23,10 @@ so the Projects page always reflects your latest public work.
 | `index.html` | Home — hero, headline stats, career timeline, skills |
 | `projects.html` | Live projects auto-fetched from GitHub |
 | `spark-simulator.html` | Interactive 3D Spark tuning simulator |
+| `spark-challenge.html` | "Diagnose this job" quiz; cases are in `assets/js/spark-cases.js` |
+| `spark-troubleshooting.html` | Guide to slow Spark jobs and common errors |
 | `resources.html` | Curated data-engineering resources for visitors |
+| `sitemap.xml` | Page list for search engines; add new pages here |
 | `about.html` | Personal page — your story, values, community, certs, education |
 
 ---

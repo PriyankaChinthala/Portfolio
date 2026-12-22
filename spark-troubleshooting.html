@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spark Troubleshooting Guide: Slow Jobs and Common Errors</title>
+  <meta name="description" content="How to fix slow Apache Spark jobs and 14 common errors, including OutOfMemoryError, FetchFailedException, YARN container kills and broadcast timeouts." />
+  <link rel="canonical" href="https://priyankachinthala.github.io/Portfolio/spark-troubleshooting.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Priyanka Chinthala" />
+  <meta property="og:title" content="Spark Troubleshooting Guide: Slow Jobs and Common Errors" />
+  <meta property="og:description" content="How to fix slow Apache Spark jobs and 14 common errors, including OutOfMemoryError, FetchFailedException, YARN container kills and broadcast timeouts." />
+  <meta property="og:url" content="https://priyankachinthala.github.io/Portfolio/spark-troubleshooting.html" />
+  <meta property="og:image" content="https://priyankachinthala.github.io/Portfolio/assets/img/spark-share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Two simulated Spark jobs racing: untuned and tuned" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Spark Troubleshooting Guide: Slow Jobs and Common Errors", "description": "How to fix slow Apache Spark jobs and 14 common errors, including OutOfMemoryError, FetchFailedException, YARN container kills and broadcast timeouts.", "author": {"@type": "Person", "name": "Priyanka Chinthala", "jobTitle": "Data Engineer", "url": "https://priyankachinthala.github.io/Portfolio/about.html", "sameAs": ["https://github.com/PriyankaChinthala"]}, "datePublished": "2026-12-22", "dateModified": "2026-12-22", "image": "https://priyankachinthala.github.io/Portfolio/assets/img/spark-share.jpg", "mainEntityOfPage": "https://priyankachinthala.github.io/Portfolio/spark-troubleshooting.html", "about": "Apache Spark", "proficiencyLevel": "Intermediate"}</script>
+  <meta name="color-scheme" content="dark light" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/spark-sim.css" />
+  <link rel="stylesheet" href="assets/css/spark-guide.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232C3E50'/%3E%3Ccircle cx='9' cy='16' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%231ABC9C'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%231ABC9C'/%3E%3Cpath d='M11 15 21 10M11 17 21 22' stroke='%231ABC9C' stroke-width='1.5'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html"><span class="logo">PC</span> Priyanka Chinthala</a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a class="active" href="projects.html">Projects</a></li>
+        <li><a href="resources.html">Resources</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+      <div class="nav-tools">
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">☾</button>
+        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="page-head sim-head">
+    <div class="container">
+      <p class="eyebrow">Guide</p>
+      <h1>Spark troubleshooting guide</h1>
+      <p>Why a job is slow, what the error really means, and what to try first.</p>
+      <p style="font-size:0.92rem">By <a href="about.html" rel="author">Priyanka Chinthala</a>, Data Engineer. Updated <time datetime="2026-12-22">22 December 2026</time>. Defaults checked against Spark 4.0.</p>
+    </div>
+  </header>
+
+  <main class="container guide">
+    <nav class="toc" aria-label="On this page">
+      <strong>On this page</strong>
+      <ul><li><a href="#first-checks">What to check first</a></li><li><a href="#slow-jobs">Why jobs are slow</a></li><li><a href="#errors">Common errors</a></li><li><a href="#rules">Tuning rules of thumb</a></li></ul>
+      <div class="errors"><strong>Errors</strong><ul><li><a href="#oom-heap">OutOfMemoryError</a></li><li><a href="#yarn-memory">Killed by YARN</a></li><li><a href="#max-result-size">maxResultSize</a></li><li><a href="#fetch-failed">FetchFailedException</a></li><li><a href="#broadcast-timeout">Broadcast timeout</a></li><li><a href="#heartbeat">Heartbeat timed out</a></li><li><a href="#no-space">No space left on device</a></li><li><a href="#no-resources">Not accepted any resources</a></li><li><a href="#not-serializable">Task not serializable</a></li><li><a href="#python-worker">Python worker crashed</a></li><li><a href="#unresolved-column">Unresolved column</a></li><li><a href="#refresh-table">Files have been updated</a></li><li><a href="#kerberos">Kerberos ticket missing</a></li><li><a href="#permission-denied">Permission denied</a></li></ul></div>
+    </nav>
+    <article>
+      <h2 id="first-checks">What to check first when a Spark job is slow</h2>
+      <p>Resist the urge to add memory. Most slow jobs are explained by how the data is laid out, and the Spark UI shows it in a few minutes. Work through these in order.</p>
+      <ol class="steps">
+        <li><b>Ask what changed.</b> If it was fast yesterday, compare data volume, code, configuration and cluster load before touching any setting.</li>
+        <li><b>Check that it is running, not waiting.</b> A job stuck in a full queue looks slow but needs no tuning.</li>
+        <li><b>Find the slowest stage.</b> One or two stages usually take most of the time. Ignore the rest.</li>
+        <li><b>Compare the median and max task.</b> A max many times the median means skew. If all tasks are slow, look at task size, spill or the code itself.</li>
+        <li><b>Look at spill and GC time.</b> Either one points to too much data per task, or too little memory for it.</li>
+        <li><b>Read the plan.</b> Run <code>df.explain("formatted")</code>. Look for full scans that should be pruned, and an <code>Exchange</code> you did not expect.</li>
+        <li><b>Change one thing, then measure.</b> Two changes at once tell you nothing about either.</li>
+      </ol>
+
+      <h2 id="slow-jobs">Why Spark jobs are slow</h2>
+      <p class="section-note">These five problems produce no error message. The job just takes too long.</p>
+        <section class="issue">
+          <h3 id="slow-skew">Data skew: one task runs far longer than the rest</h3>
+          <p><b>How to spot it:</b> The max task time is many times the median, and shuffle read is just as uneven. One key, often a null, a default value or one very large customer, holds a big share of the rows.</p>
+          <p><b>What to do:</b> Keep adaptive execution on, since it can split oversized partitions in joins. If that is not enough, salt the hot key. Filter out null join keys first, because in an inner join they never match anyway.</p>
+          <pre><code>df.groupBy("customer_id").count().orderBy(F.desc("count")).show(10)</code></pre>
+          <p style="margin:0.8rem 0 0"><a href="spark-simulator.html#skew">Watch this problem in the simulator</a></p>
+        </section>
+        <section class="issue">
+          <h3 id="slow-partitions">Wrong partition count: huge tasks or thousands of tiny ones</h3>
+          <p><b>How to spot it:</b> Too few partitions gives multi-gigabyte tasks and idle cores. Too many gives tasks that finish in milliseconds and spend most of their time starting up. The default of 200 is only a starting point.</p>
+          <p><b>What to do:</b> Aim for roughly 100 to 200 MB of shuffle data per task. Divide the shuffle size shown in the Spark UI by that target. With adaptive execution on, set the number on the high side and let Spark merge the small ones.</p>
+          <pre><code># 60 GB of shuffle data / 150 MB per task = about 400
+spark.conf.set("spark.sql.shuffle.partitions", "400")</code></pre>
+          <p style="margin:0.8rem 0 0"><a href="spark-simulator.html#partitions">Watch this problem in the simulator</a></p>
+        </section>
+        <section class="issue">
+          <h3 id="slow-spill">Memory spill: tasks write to disk and read it back</h3>
+          <p><b>How to spot it:</b> The stage page shows values under "Spill (Memory)" and "Spill (Disk)". Tasks are evenly slow, and local disks are busy.</p>
+          <p><b>What to do:</b> Make each task smaller by adding partitions before you add memory. If tasks are already a sensible size, raise executor memory or lower the cores per executor, so fewer tasks share the same memory.</p>
+          <pre><code>spark-submit --executor-memory 16g --executor-cores 4 job.py</code></pre>
+          <p style="margin:0.8rem 0 0"><a href="spark-simulator.html#spill">Watch this problem in the simulator</a></p>
+        </section>
+        <section class="issue">
+          <h3 id="slow-join">Slow joins: both tables cross the network</h3>
+          <p><b>How to spot it:</b> The plan shows <code>SortMergeJoin</code> with an <code>Exchange</code> on each side, even though one table is small. Spark only broadcasts automatically below 10 MB by default, and it relies on size estimates that can be wrong.</p>
+          <p><b>What to do:</b> Broadcast the small table with a hint. Check that it fits comfortably in executor and driver memory first, because it takes more room in memory than it does as Parquet.</p>
+          <pre><code>result = events.join(F.broadcast(lookup), "code")
+result.explain()  # look for BroadcastHashJoin</code></pre>
+          <p style="margin:0.8rem 0 0"><a href="spark-simulator.html#joins">Watch this problem in the simulator</a></p>
+        </section>
+        <section class="issue">
+          <h3 id="slow-small-files">Small files: slow to start, hard on the NameNode</h3>
+          <p><b>How to spot it:</b> The job spends a long time listing files before any task runs, and the scan stage has a very large number of short tasks. On HDFS, every file and block also takes up NameNode memory.</p>
+          <p><b>What to do:</b> Compact the data on a schedule, aiming for files of about 128 MB to 1 GB. Fix the writer too: too many output partitions, or partitioning by a high-cardinality column, creates the problem again every day.</p>
+          <pre><code>hdfs dfs -count /data/events   # directories, files, bytes</code></pre>
+          
+        </section>
+
+      <h2 id="errors">Common Spark errors and how to fix them</h2>
+      <p class="section-note">With a long stack trace, scroll to the last "Caused by" line. The first error in the executor log is usually the real one.</p>
+      <label class="find" id="find" hidden>Paste or type part of your error<input type="search" id="q" autocomplete="off" /></label>
+      <p id="none" role="status" hidden>No match here. Try one distinctive word, such as "broadcast" or "memory".</p>
+        <section class="issue error">
+          <h3 id="oom-heap"><code>java.lang.OutOfMemoryError: Java heap space</code></h3>
+          <p><b>What it means:</b> An executor or the driver ran out of JVM heap. Look at which one failed before changing anything.</p>
+          <p><b>Check:</b> On executors, the usual causes are skew, partitions that are too large, or too many cores sharing one heap. On the driver, it is usually <code>collect()</code>, <code>toPandas()</code> or a broadcast that is too big.</p>
+          <p><b>Fix:</b> Fix skew and partition size first. Then raise <code>spark.executor.memory</code>, or lower <code>spark.executor.cores</code>. On the driver, write results to storage instead of collecting them.</p>
+        </section>
+        <section class="issue error">
+          <h3 id="yarn-memory"><code>Container killed by YARN for exceeding physical memory limits</code></h3>
+          <p><b>What it means:</b> The whole container used more than heap plus overhead, so YARN killed it. You will often see exit code 137 (killed) or 143 (told to stop) nearby.</p>
+          <p><b>Check:</b> The extra memory is usually outside the heap: Python workers, pandas UDFs, Arrow or network buffers. Raising heap alone often does not help.</p>
+          <p><b>Fix:</b> Raise the overhead, which is 10% of executor memory by default with a 384 MB minimum. PySpark jobs often need more.</p>
+          <pre><code>--conf spark.executor.memoryOverhead=3g</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="max-result-size"><code>Total size of serialized results is bigger than spark.driver.maxResultSize</code></h3>
+          <p><b>What it means:</b> Too much data is heading back to the driver. The default limit is 1 GB.</p>
+          <p><b>Check:</b> Search the code for <code>collect()</code> and <code>toPandas()</code> on large DataFrames. A very high task count can also cause it, because each task returns some metadata.</p>
+          <p><b>Fix:</b> Aggregate or filter before collecting, or write to a table. Raise the limit only when the driver really has the memory for it.</p>
+          <pre><code>spark.conf.get("spark.driver.maxResultSize")</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="fetch-failed"><code>FetchFailedException / Missing an output location for shuffle</code></h3>
+          <p><b>What it means:</b> A task could not read shuffle data, usually because the executor that wrote it is gone. This is a symptom, so find out why that executor died.</p>
+          <p><b>Check:</b> Open the Executors tab and read the logs of the lost executor. Look for memory kills, full disks, or nodes that were taken away.</p>
+          <p><b>Fix:</b> Fix the cause of the loss. If you use dynamic allocation, turn on the external shuffle service so that shuffle files survive when an executor is removed.</p>
+          <pre><code>--conf spark.shuffle.service.enabled=true</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="broadcast-timeout"><code>Could not execute broadcast in 300 secs</code></h3>
+          <p><b>What it means:</b> Spark did not manage to collect and send the broadcast table within the 300-second default.</p>
+          <p><b>Check:</b> Check how big the table really is after filters, and whether the query that produces it is itself slow. Old statistics can also make Spark choose broadcast for a large table.</p>
+          <p><b>Fix:</b> If the table is large, drop the hint or disable automatic broadcast. If it is small but slow to compute, write it out first. Raise the timeout only as a last step.</p>
+          <pre><code>spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="heartbeat"><code>ExecutorLostFailure: Executor heartbeat timed out</code></h3>
+          <p><b>What it means:</b> The driver heard nothing from an executor for 120 seconds, the default <code>spark.network.timeout</code>.</p>
+          <p><b>Check:</b> Most often the executor is stuck in long garbage collection or was already killed. Check GC time in the Executors tab, then the container logs.</p>
+          <p><b>Fix:</b> Reduce memory pressure: smaller partitions, fewer cores per executor, less caching. Raising the timeout hides the problem more often than it fixes it.</p>
+        </section>
+        <section class="issue error">
+          <h3 id="no-space"><code>java.io.IOException: No space left on device</code></h3>
+          <p><b>What it means:</b> A local disk filled up with shuffle or spill files. This is node-local scratch space, not HDFS or S3.</p>
+          <p><b>Check:</b> Check free space on the directories in <code>spark.local.dir</code>, which defaults to <code>/tmp</code>. On YARN, the NodeManager local directories are used instead.</p>
+          <p><b>Fix:</b> Reduce spill and shuffle by filtering early and selecting only the columns you need. Then point scratch space at larger or additional disks.</p>
+          <pre><code>df -h /tmp</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="no-resources"><code>Initial job has not accepted any resources</code></h3>
+          <p><b>What it means:</b> The application is waiting because the cluster has not given it any executors.</p>
+          <p><b>Check:</b> Check whether the queue is full, and whether you asked for more memory or cores than any single node can offer. On YARN, the application often sits in the ACCEPTED state.</p>
+          <p><b>Fix:</b> Ask for smaller executors, use a queue with free capacity, or wait for other jobs to finish.</p>
+          <pre><code>yarn application -list -appStates ACCEPTED
+yarn queue -status default</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="not-serializable"><code>org.apache.spark.SparkException: Task not serializable</code></h3>
+          <p><b>What it means:</b> Your function refers to something that cannot be sent to executors, such as a database connection, a SparkContext or a class that holds one.</p>
+          <p><b>Check:</b> Read the "Serialization stack" in the error. It names the object that caused the failure.</p>
+          <p><b>Fix:</b> Create connections inside <code>foreachPartition</code> or <code>mapPartitions</code>, and copy the fields you need into local variables first.</p>
+          <pre><code>def save(rows):
+    conn = connect()          # created on the executor
+    for row in rows:
+        conn.write(row)
+    conn.close()
+
+df.foreachPartition(save)</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="python-worker"><code>Python worker exited unexpectedly (crashed)</code></h3>
+          <p><b>What it means:</b> The Python process behind a UDF died. It is often killed for using too much memory, or crashes inside a native library.</p>
+          <p><b>Check:</b> See whether it happens on the same partition each time, which points to the data. Check that driver and executors use the same Python and library versions.</p>
+          <p><b>Fix:</b> Replace the UDF with built-in functions where you can. For pandas UDFs, use smaller Arrow batches and raise the memory overhead.</p>
+          <pre><code>spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "2000")</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="unresolved-column"><code>AnalysisException: [UNRESOLVED_COLUMN] A column cannot be resolved</code></h3>
+          <p><b>What it means:</b> The column name does not exist at that point in the query. In older versions the message starts with "cannot resolve".</p>
+          <p><b>Check:</b> Print the schema just before the failing line. Common causes are a column dropped by an earlier <code>select</code>, a rename, or a schema change in the source.</p>
+          <p><b>Fix:</b> Correct the name, or put backticks around names that contain dots. After a join, use aliases to say which table a column comes from.</p>
+          <pre><code>df.printSchema()</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="refresh-table"><code>FileNotFoundException: the underlying files have been updated</code></h3>
+          <p><b>What it means:</b> Another job replaced or deleted files while this one was reading them.</p>
+          <p><b>Check:</b> Look for a job that overwrites the same path on an overlapping schedule.</p>
+          <p><b>Fix:</b> Refresh the table for a quick recovery. For a lasting fix, separate the schedules or use a table format with snapshots, such as Iceberg or Delta Lake.</p>
+          <pre><code>spark.sql("REFRESH TABLE sales.events")</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="kerberos"><code>GSSException: No valid credentials provided (Failed to find any Kerberos tgt)</code></h3>
+          <p><b>What it means:</b> There is no valid Kerberos ticket for the user running the job.</p>
+          <p><b>Check:</b> Run <code>klist</code> as that user, on the machine that submits the job. Check that the ticket exists and has not expired, and that clocks are in sync.</p>
+          <p><b>Fix:</b> Run <code>kinit</code> for a quick test. For scheduled or long-running jobs, pass a principal and keytab so Spark can renew its own credentials.</p>
+          <pre><code>spark-submit --principal etl@EXAMPLE.COM --keytab /secure/etl.keytab job.py</code></pre>
+        </section>
+        <section class="issue error">
+          <h3 id="permission-denied"><code>AccessControlException: Permission denied</code></h3>
+          <p><b>What it means:</b> The user is known, but is not allowed to read or write that path. The message names the user, the access type and the path.</p>
+          <p><b>Check:</b> Confirm the job runs as the user you expect. Then check HDFS permissions and ACLs, and the Ranger audit log if your cluster uses Ranger.</p>
+          <p><b>Fix:</b> Grant the smallest access that works, to a group or service account. Avoid opening the path to everyone.</p>
+          <pre><code>hdfs dfs -ls -d /data/events
+hdfs dfs -getfacl /data/events</code></pre>
+        </section>
+
+      <h2 id="rules">Spark tuning rules of thumb</h2>
+      <p>Treat these as starting points, then measure on your own data.</p>
+      <table class="rules">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">Start with</th></tr></thead>
+        <tbody>
+          <tr><td>Shuffle partitions</td><td>200</td><td>Shuffle size divided by 100 to 200 MB</td></tr>
+          <tr><td>Cores per executor</td><td>1 on YARN</td><td>4 or 5, so tasks share memory without too much garbage collection</td></tr>
+          <tr><td>Adaptive execution</td><td>On since Spark 3.2</td><td>Leave it on, and check older jobs that turned it off</td></tr>
+          <tr><td>Automatic broadcast limit</td><td>10 MB</td><td>Leave the limit alone, and hint the specific joins you have checked</td></tr>
+          <tr><td>Memory overhead</td><td>10%, at least 384 MB</td><td>More for PySpark and pandas UDFs, often 15 to 25%</td></tr>
+          <tr><td>Output file size</td><td>Depends on partitions</td><td>128 MB to 1 GB per file</td></tr>
+        </tbody>
+      </table>
+
+      <aside class="guide-cta">
+        <h2>Practise on six slow jobs</h2>
+        <p>Read the clues, choose a fix, and see whether it works.</p>
+        <div class="actions"><a class="btn btn-primary" href="spark-challenge.html">Start the challenge</a><a class="btn btn-ghost" href="spark-simulator.html">Open the simulator</a></div>
+      </aside>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="muted">© <span id="year"></span> Priyanka Chinthala · Built with data in mind.</div>
+      <div class="social">
+        <a href="https://github.com/PriyankaChinthala" target="_blank" rel="noopener" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+        <a href="mailto:priyankachinthala.pc@gmail.com" aria-label="Email"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg></a>
+        <a href="#" data-placeholder="linkedin" aria-label="LinkedIn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM0 8h5v16H0V8zm7.5 0H12v2.2h.07c.63-1.2 2.17-2.47 4.47-2.47 4.78 0 5.66 3.15 5.66 7.24V24h-5v-6.9c0-1.64-.03-3.75-2.29-3.75-2.29 0-2.64 1.79-2.64 3.63V24h-5V8z"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+  <script>
+    // Match on words, so a pasted stack trace still finds its entry
+    (function () {
+      const q = document.getElementById('q'), items = [...document.querySelectorAll('.error')];
+      const skip = new Set(['the', 'and', 'for', 'org', 'java', 'lang', 'apache', 'spark', 'exception', 'error', 'caused', 'with', 'from', 'that', 'task', 'stage', 'job', 'not', 'has', 'was', 'any', 'you', 'can']);
+      const words = (s) => [...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !skip.has(w)))];
+      const index = items.map((el) => ({ el, title: words(el.querySelector('h3').textContent.replace(/([a-z])([A-Z])/g, '$1 $2') + ' ' + el.querySelector('h3').textContent), body: el.textContent.toLowerCase() }));
+      document.getElementById('find').hidden = false;
+      q.addEventListener('input', () => {
+        const w = words(q.value.replace(/([a-z])([A-Z])/g, '$1 $2') + ' ' + q.value);
+        const score = index.map((x) => w.reduce((s, k) => s + (x.title.some((t) => t.startsWith(k)) ? 3 : 0) + (w.length < 5 && x.body.includes(k) ? 1 : 0), 0));
+        const best = Math.max(...score), empty = !w.length;
+        index.forEach((x, i) => { x.el.hidden = !empty && (score[i] === 0 || score[i] < best * 0.6); });
+        document.getElementById('none').hidden = empty || best > 0;
+      });
+    })();
+  </script>
+</body>
+</html>

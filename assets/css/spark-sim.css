@@ -39,8 +39,8 @@
 .lane { border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; min-width: 0; background: color-mix(in srgb, var(--bg-grad-a) 88%, transparent); }
 .lane-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1rem 0; }
 .lane-head h2 { font-size: 1rem; margin: 0; letter-spacing: 0; }
-.lane-state { font-size: 0.84rem; color: var(--text-muted); }
-.lane-clock { margin-left: auto; font: 700 1.35rem var(--font-mono); color: var(--heading); font-variant-numeric: tabular-nums; }
+.lane-state { white-space: nowrap; font-size: 0.84rem; color: var(--text-muted); }
+.lane-clock { white-space: nowrap; margin-left: auto; font: 700 1.35rem var(--font-mono); color: var(--heading); font-variant-numeric: tabular-nums; }
 .lane.done .lane-state { color: var(--teal); font-weight: 600; }
 .lane.failed .lane-state { color: var(--amber); font-weight: 600; }
 :root[data-theme="light"] .lane.done .lane-state { color: #0B7560; }
